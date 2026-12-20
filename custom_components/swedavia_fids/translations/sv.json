@@ -1,0 +1,55 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Swedavia FIDS",
+        "description": "Välj flygplats och klistra in din prenumerationsnyckel från Swedavias utvecklarportal ({portal}). FlightInfo-nyckeln krävs. En WaitTime-nyckel är valfri och lägger till kötider i säkerhetskontrollen (bara Arlanda, Landvetter och Bromma).",
+        "data": {
+          "airport": "Flygplats",
+          "api_key": "Prenumerationsnyckel för FlightInfo",
+          "wait_time_api_key": "Prenumerationsnyckel för WaitTime (valfri)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Ny FlightInfo-nyckel",
+        "description": "Swedavia godkände inte FlightInfo-nyckeln för {airport}. Klistra in en giltig prenumerationsnyckel.",
+        "data": {
+          "api_key": "Prenumerationsnyckel för FlightInfo"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Swedavia godkände inte nyckeln. Kontrollera att du prenumererar på produkten och kopierade primärnyckeln.",
+      "cannot_connect": "Kunde inte nå api.swedavia.se. Försök igen om en stund."
+    },
+    "abort": {
+      "already_configured": "Flygplatsen är redan tillagd.",
+      "reauth_successful": "Nyckeln är uppdaterad."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Inställningar",
+        "description": "Med de här inställningarna används ungefär {flight_requests} FlightInfo- och {wait_requests} WaitTime-anrop i månaden (gratisnivå: {free_tier} per API). Var 15:e minut är standard.",
+        "data": {
+          "scan_interval_min": "Uppdateringsintervall",
+          "max_flights": "Max antal flyg per tavla",
+          "keep_departed_min": "Visa avgångna/landade flyg i",
+          "fetch_arrivals": "Hämta ankomster",
+          "wait_time_api_key": "Prenumerationsnyckel för WaitTime (valfri)"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Swedavia godkände inte nyckeln.",
+      "cannot_connect": "Kunde inte nå api.swedavia.se."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "departures": { "name": "Avgångar" },
+      "arrivals": { "name": "Ankomster" }
+    }
+  }
+}

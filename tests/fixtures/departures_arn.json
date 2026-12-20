@@ -1,0 +1,26 @@
+{
+  "from": "2026-12-21T00:00:00Z",
+  "to": "2026-12-21T23:59:59Z",
+  "numberOfFlights": 6,
+  "flights": [
+    {"flightId": "SK1006", "departureTime": {"scheduledUtc": "2026-12-21T05:25:00Z", "actualUtc": "2026-12-21T05:27:00Z"},
+     "locationAndStatus": {"terminal": "5", "gate": "F59", "flightLegStatus": "DEP", "flightLegStatusSwedish": "Avgått", "flightLegStatusEnglish": "Departed"},
+     "arrivalAirportSwedish": "Kiruna", "arrivalAirportEnglish": "Kiruna", "arrivalAirportIata": "KRN",
+     "airlineOperator": {"iata": "SK", "icao": "SAS", "name": "SAS"}, "codeShareData": []},
+    {"flightId": "KL1110", "departureTime": {"scheduledUtc": "2026-12-21T05:45:00Z"},
+     "locationAndStatus": {"terminal": "5", "gate": "F35", "flightLegStatus": "BRD", "flightLegStatusSwedish": "Boarding", "flightLegStatusEnglish": "Boarding"},
+     "arrivalAirportSwedish": "Amsterdam", "arrivalAirportEnglish": "Amsterdam", "arrivalAirportIata": "AMS",
+     "airlineOperator": {"name": "KLM"}, "codeShareData": [{"codeShareData": ["DL9461", "KL1110"]}]},
+    {"flightId": "BA771", "departureTime": {"scheduledUtc": "2026-12-21T06:05:00Z", "estimatedUtc": "2026-12-21T06:40:00Z"},
+     "locationAndStatus": {"terminal": "5", "gate": "F36"},
+     "arrivalAirportSwedish": "London", "arrivalAirportEnglish": "London Heathrow", "arrivalAirportIata": "LHR",
+     "airlineOperator": {"name": "British Airways"}, "remarksEnglish": [{"text": "New time 07:40"}], "remarksSwedish": [{"text": "Ny tid 07:40"}]},
+    {"flightId": "LH2417", "departureTime": {"scheduledUtc": "2026-12-21T06:25:00Z"},
+     "locationAndStatus": {"flightLegStatus": "CAN", "flightLegStatusSwedish": "Inställt", "flightLegStatusEnglish": "Cancelled"},
+     "arrivalAirportSwedish": "München", "arrivalAirportEnglish": "Munich"},
+    {"flightId": "SK151", "departureTime": {"scheduledUtc": "2026-12-21T06:15:00Z"},
+     "locationAndStatus": {"gate": "F56"}, "arrivalAirportSwedish": "Göteborg", "arrivalAirportEnglish": "Gothenburg"},
+    {"flightId": "XX1", "departureTime": {}},
+    "garbage"
+  ]
+}

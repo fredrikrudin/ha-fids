@@ -1,0 +1,55 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Swedavia FIDS",
+        "description": "Choose the airport and paste your subscription key from the Swedavia developer portal ({portal}). The FlightInfo key is required. A WaitTime key is optional and adds security wait times (Arlanda, Landvetter and Bromma only).",
+        "data": {
+          "airport": "Airport",
+          "api_key": "FlightInfo subscription key",
+          "wait_time_api_key": "WaitTime subscription key (optional)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "New FlightInfo key",
+        "description": "Swedavia rejected the FlightInfo key for {airport}. Paste a valid subscription key.",
+        "data": {
+          "api_key": "FlightInfo subscription key"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Swedavia rejected the key. Check that you subscribe to the product and copied the primary key.",
+      "cannot_connect": "Could not reach api.swedavia.se. Try again in a moment."
+    },
+    "abort": {
+      "already_configured": "This airport is already set up.",
+      "reauth_successful": "The key is updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Settings",
+        "description": "With the current settings the integration uses about {flight_requests} FlightInfo and {wait_requests} WaitTime requests a month (free tier: {free_tier} per API). Every 15 minutes is the standard.",
+        "data": {
+          "scan_interval_min": "Update interval",
+          "max_flights": "Max flights per board",
+          "keep_departed_min": "Keep departed/landed flights for",
+          "fetch_arrivals": "Fetch arrivals",
+          "wait_time_api_key": "WaitTime subscription key (optional)"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Swedavia rejected the key.",
+      "cannot_connect": "Could not reach api.swedavia.se."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "departures": { "name": "Departures" },
+      "arrivals": { "name": "Arrivals" }
+    }
+  }
+}
