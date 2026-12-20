@@ -23,6 +23,7 @@ def board(now_utc: str, keep: int = 20, limit: int = 20):
 def test_flight_formatting():
     assert parser.format_flight("SK1417") == "SK 1417"
     assert parser.format_flight("d82341") == "D8 2341"
+    assert parser.format_flight("BLX375") == "BLX 375"
     assert parser.format_flight("WEIRD") == "WEIRD"
 
 
@@ -67,3 +68,10 @@ def test_wait_times_shapes():
     wrapped = parser.parse_wait_times({"queues": [{"queueName": "T4", "currentProjectedWaitTime": 3.4, "overflow": True}]})
     assert wrapped[0]["minutes"] == 3 and wrapped[0]["overflow"] is True
     assert parser.parse_wait_times("nonsense") == []
+
+
+def test_deleted_flights_are_dropped():
+    raw = [{"flightId": "FR2433", "departureTime": {"scheduledUtc": "2026-12-21T05:50:00Z"},
+            "locationAndStatus": {"flightLegStatus": "DEL", "flightLegStatusEnglish": "Deleted"}}]
+    now = datetime(2026, 12, 21, 5, 0, tzinfo=timezone.utc)
+    assert parser.build_board(raw, "departures", TZ, now, 20, 20) == []

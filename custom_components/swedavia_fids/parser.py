@@ -11,11 +11,14 @@ from datetime import datetime, timedelta, tzinfo
 import re
 from typing import Any
 
-_FLIGHT_RE = re.compile(r"^([A-Z0-9]{2})(\d{1,4}[A-Z]?)$")
+# IATA (SK1417, D82617) or ICAO (BLX375) airline code + number
+_FLIGHT_RE = re.compile(r"^([A-Z]{3}|[A-Z0-9]{2})(\d{1,4}[A-Z]?)$")
 
 # Status categories the card colours by, in order of precedence.
 # Each: (category, codes, words in the English or Swedish status text)
 _CATEGORIES: list[tuple[str, set[str], tuple[str, ...]]] = [
+    # DEL is "Deleted" in Swedavia's data: the flight is off the board (not "delayed")
+    ("deleted", {"DEL"}, ("deleted", "raderad", "borttagen")),
     ("cancelled", {"CAN", "CNL", "CX"}, ("cancel", "inställ")),
     ("diverted", {"DIV"}, ("divert", "omdirig")),
     ("departed", {"DEP", "AIR", "ABN"}, ("departed", "avgått", "airborne")),
@@ -26,7 +29,7 @@ _CATEGORIES: list[tuple[str, set[str], tuple[str, ...]]] = [
     ("gate_closed", {"GCL", "GTC"}, ("gate closed", "gate stängd", "closed", "stängd")),
     ("go_to_gate", {"GTG", "GTD"}, ("go to gate", "gå till gate")),
     ("gate_open", {"GOP", "GTO"}, ("gate open", "gate öppen")),
-    ("delayed", {"DEL", "NXT"}, ("delay", "försen", "new time", "ny tid")),
+    ("delayed", {"NXT"}, ("delay", "försen", "new time", "ny tid")),
 ]
 # Categories that mean the flight is over for the board
 _DONE = {"departed", "landed", "cancelled", "diverted"}
@@ -171,6 +174,8 @@ def build_board(
     for raw in raw_flights:
         row = parse_flight(raw, direction, tz)
         if row is None:
+            continue
+        if row["category"] == "deleted":
             continue
         expected = datetime.fromisoformat(row["expected"])
         if row["category"] in _DONE and expected < cutoff:

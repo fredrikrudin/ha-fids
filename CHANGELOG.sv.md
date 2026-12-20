@@ -9,6 +9,16 @@ Senaste versionen står överst. Varje release på GitHub taggas `vX.Y.Z`.
 
 ## [Ej släppt]
 
+## [1.0.1-beta] – 2026-12-20
+
+### Rättat
+- **Raderade flyg låg kvar på tavlan** (visades i gult upp till tre timmar efter avgång). Swedavias statuskod `DEL` betyder *Deleted* (raderad), inte försenad: de flygen tas nu bort från tavlan.
+- Flygnummer med trebokstavig (ICAO) flygbolagskod formateras som de andra: `BLX375` → `BLX 375`.
+- Kortets rubrik *Tid Time* klipps inte längre av på breda skärmar.
+
+### Ändrat
+- Kortet sorterar köerna i säkerhetskontrollen efter terminal och namn, med Fast Track efter den vanliga kön.
+
 ## [1.0.0-beta] – 2026-12-20
 
 ### Tillagt

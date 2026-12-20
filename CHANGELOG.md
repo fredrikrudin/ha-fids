@@ -9,6 +9,16 @@ The newest version is at the top. Every release on GitHub is tagged `vX.Y.Z`.
 
 ## [Unreleased]
 
+## [1.0.1-beta] – 2026-12-20
+
+### Fixed
+- **Deleted flights stayed on the board** (shown in yellow until three hours after departure). Swedavia's status code `DEL` means *Deleted*, not delayed: those flights are now taken off the board.
+- Flight numbers with a three-letter (ICAO) airline code are formatted like the others: `BLX375` → `BLX 375`.
+- The card's *Tid Time* heading no longer gets cut off on wide screens.
+
+### Changed
+- The card sorts the security queues by terminal and name, with Fast Track after the ordinary queue.
+
 ## [1.0.0-beta] – 2026-12-20
 
 ### Added

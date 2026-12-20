@@ -15,7 +15,7 @@
  * title: ""                                      # replaces "Avgångar Departures"
  */
 (() => {
-  const VERSION = "1.0.0-beta";
+  const VERSION = "1.0.1-beta";
 
   const TEXT = {
     departures: { sv: "Avgångar", en: "Departures" },
@@ -187,9 +187,15 @@
     _waitStates(board) {
       if (!this._hass || !board || this._config?.show_wait_times === false) return [];
       const airport = board.attributes.airport;
-      return Object.values(this._hass.states).filter(
-        (s) => s.attributes?.fids_type === "wait_time" && s.attributes.airport === airport && s.state !== "unavailable",
-      );
+      // Sorted by terminal and name, with Fast Track after the ordinary queue
+      const key = (s) => {
+        const name = String(s.attributes.queue_name || s.entity_id);
+        const fast = s.attributes.fast_track || /fast\s*track/i.test(name);
+        return `${name.replace(/\s*fast\s*track\s*/i, " ").trim()}|${fast ? 1 : 0}`;
+      };
+      return Object.values(this._hass.states)
+        .filter((s) => s.attributes?.fids_type === "wait_time" && s.attributes.airport === airport && s.state !== "unavailable")
+        .sort((a, b) => key(a).localeCompare(key(b), "sv", { numeric: true }));
     }
 
     _lang() {
@@ -384,8 +390,8 @@
     tbody tr:nth-child(even) td, tbody tr:nth-child(even) th { background: #0E2547; }
     tbody tr:last-child td, tbody tr:last-child th { border-bottom: none; }
     tbody th { font-weight: 600; }
-    .c-time { width: 9%; font-variant-numeric: tabular-nums; }
-    .c-new { width: 11%; font-variant-numeric: tabular-nums; }
+    .c-time { width: 11%; font-variant-numeric: tabular-nums; }
+    .c-new { width: 9%; font-variant-numeric: tabular-nums; }
     .c-place { width: 26%; }
     .c-flight { width: 20%; }
     .c-gate { width: 8%; font-weight: 600; }
