@@ -2,12 +2,25 @@
 
 🇬🇧 **English** · 🇸🇪 [Svenska](CHANGELOG.sv.md)
 
-All notable changes to **ha-fids (Swedavia FIDS)** are documented here.
+All notable changes to **ha-fids (Swedavia API FIDS)** are documented here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 The newest version is at the top. Every release on GitHub is tagged `vX.Y.Z`.
 
 ## [Unreleased]
+
+## [1.1.0-beta] – 2026-12-21
+
+### Added
+- **Watch a flight**: tap a row on the card to open a panel with the flight's details and **Watch this flight**. Choose which notify services get push notifications (each device with the Home Assistant app is listed) and for which events: gate change, new time, boarding / final call, gate closed, cancelled / diverted, departed / landed and baggage belt. A confirmation is sent right away.
+- Services `swedavia_fids.watch_flight` and `swedavia_fids.unwatch_flight`, for automations too. Codeshare numbers work.
+- Sensor **Watched flights** and the event `swedavia_fids_flight_update` for every change on a watched flight.
+- While a watched flight is near (3 hours before to 1 hour after) the integration checks every 5 minutes. Watches end by themselves and survive restarts.
+- **Disclaimer** in the READMEs and the setup guide: the project is not developed, endorsed or supported by Swedavia AB.
+
+### Changed
+- Display name **Swedavia API FIDS** (was Swedavia FIDS), to make clear it is built on the public API and is not a Swedavia product. Domain, card type and entity IDs are unchanged.
+- The card is built once and only its content is updated, so the flight panel stays open while the board refreshes.
 
 ## [1.0.1-beta] – 2026-12-20
 

@@ -1,10 +1,11 @@
-# ha-fids – Swedavia FIDS for Home Assistant
+# ha-fids – Swedavia API FIDS for Home Assistant
 
 🇬🇧 **English** · 🇸🇪 [Svenska](README.sv.md)
 
 Custom integration for Home Assistant that shows **departures**, **arrivals** and **security wait times** for Swedavia's airports, with a Lovelace card styled like a real airport display (FIDS = Flight Information Display System).
 
-> **Note:** This is an independent hobby project and not an official Swedavia product. It uses Swedavia's public API with your own subscription key.
+> [!IMPORTANT]
+> **Not endorsed by Swedavia.** ha-fids is an independent hobby project. It is not developed, endorsed, sponsored or supported by Swedavia AB, and is not affiliated with Swedavia. It only reads Swedavia's public API with your own subscription key. See the [disclaimer](#disclaimer).
 
 ![The FIDS card](docs/card.png)
 
@@ -12,6 +13,7 @@ Custom integration for Home Assistant that shows **departures**, **arrivals** an
 - 🕐 **Security wait times** per checkpoint (Arlanda, Landvetter and Bromma), as sensors you can use in automations.
 - 🖥️ **FIDS card** (`custom:swedavia-fids-card`) – bundled, no separate install. Swedish and English side by side, status colours, codeshares, delays with the new time, highlight your own flight. Adapts from a wall tablet down to a phone.
 - 📉 **Stays within the free tier** – one fetch every 15 minutes by default; the settings show how many requests a month your choices use.
+- 🔔 **Watch a flight** – tap a row on the card and get push notifications to your phone when the gate, time or status changes.
 - 🧭 **Setup guide** – choose the airport and paste your key. One entry per airport.
 - 🌍 **English and Swedish** – the UI follows Home Assistant's language.
 
@@ -33,13 +35,13 @@ The free tier allows 10 000 requests a month per API.
 1. Go to **Settings → Marketplace**.
 2. Select **Add from link** in the upper right corner.
 3. Enter `fredrikrudin/ha-fids` and select **Add**. If asked for a type, choose **Integration**.
-4. Install **Swedavia FIDS** and restart Home Assistant.
+4. Install **Swedavia API FIDS** and restart Home Assistant.
 
 ### Option A2 – HACS (Home Assistant older than 2026.11)
 
 1. Open **HACS** → menu (⋮) → **Custom repositories**.
 2. Add `https://github.com/fredrikrudin/ha-fids` with type **Integration**.
-3. Search for **Swedavia FIDS**, click **Download** and restart Home Assistant.
+3. Search for **Swedavia API FIDS**, click **Download** and restart Home Assistant.
 
 ### Option B – manual
 
@@ -49,7 +51,7 @@ The free tier allows 10 000 requests a month per API.
 
 ## 3. Setup guide
 
-**Settings → Devices & services → Add integration → "Swedavia FIDS"**
+**Settings → Devices & services → Add integration → "Swedavia API FIDS"**
 
 | Field | |
 |---|---|
@@ -61,7 +63,7 @@ If Swedavia later rejects the key, Home Assistant asks you for a new one (**Repa
 
 ## 4. Settings
 
-**Settings → Devices & services → Swedavia FIDS → Configure**
+**Settings → Devices & services → Swedavia API FIDS → Configure**
 
 | Setting | Default | |
 |---|---|---|
@@ -92,15 +94,16 @@ Per airport (here Arlanda, `arn`):
 |---|---|---|
 | `sensor.swedavia_fids_arn_departures` | Number of flights on the board | `flights` (the rows), `airport`, `last_success`, `last_error` |
 | `sensor.swedavia_fids_arn_arrivals` | Number of flights on the board | as above |
+| `sensor.swedavia_fids_arn_watched_flights` | Number of watched flights | `watches` (flight, time, gate, status, notify targets, events) |
 | `sensor.swedavia_fids_arn_security_<checkpoint>` | Wait time in minutes (*unknown* during queue overflow) | `queue_name`, `terminal`, `fast_track`, `overflow` |
 
-With Home Assistant in Swedish the entity IDs are `…_avgangar` and `…_ankomster`. The card finds them either way.
+With Home Assistant in Swedish the entity IDs are `…_avgangar`, `…_ankomster` and `…_bevakade_flyg`. The card finds them either way.
 
 Each row in `flights` has: `flight`, `codeshares`, `airline`, `time`, `new_time`, `scheduled`, `expected`, `airport_sv`, `airport_en`, `iata`, `gate`, `terminal`, `belt`, `status_sv`, `status_en`, `status_code` and `category` (`scheduled`, `gate_open`, `go_to_gate`, `boarding`, `final_call`, `gate_closed`, `delayed`, `departed`, `landed`, `baggage`, `cancelled`, `diverted`). The flight rows are not stored in the history database.
 
 ## 6. The FIDS card
 
-The card is loaded automatically. Add it from the card picker (**Swedavia FIDS**) or in YAML:
+The card is loaded automatically. Add it from the card picker (**Swedavia API FIDS**) or in YAML:
 
 ```yaml
 type: custom:swedavia-fids-card
@@ -122,9 +125,63 @@ highlight: SK 1417
 | `accent` | `#FFC845` | Accent colour. |
 | `title` | – | Replaces "Avgångar Departures". |
 
-## 7. Automation example
+## 7. Watch a flight
 
-Notify when your flight gets a new time:
+Tap a row on the card. A panel opens with the flight's time, gate, status and airline, and **Watch this flight**:
+
+![The flight panel](docs/panel.png)
+
+1. **Send notifications to** – the notify services your Home Assistant has. Each phone or tablet with the Home Assistant app shows up as its own choice. *Home Assistant (notification in the UI)* shows the notification in Home Assistant itself.
+2. **Notify when** – gate change, new time, boarding / final call, gate closed, cancelled / diverted, departed / landed, and baggage belt for arrivals.
+3. Tap **Watch**. A confirmation arrives right away, so you can see the notification works.
+
+Watched flights get a 🔔 on the board. Tap the row again to change the choices or **Stop watching**.
+
+- **Checks every 5 minutes** from 3 hours before the flight until an hour after (otherwise the update interval you set). A watched flight costs at most about 70 extra requests.
+- **Ends by itself** when the flight has departed, been cancelled, or (arrivals) when the baggage belt is known.
+- **Survives restarts** – watched flights are saved.
+- Notifications to the Home Assistant app replace each other, so you see the flight's latest news and not a pile.
+
+### As services
+
+The card uses two services that also work in automations and scripts:
+
+```yaml
+action: swedavia_fids.watch_flight
+data:
+  flight: SK 1417            # codeshare numbers work too
+  notify:
+    - mobile_app_my_phone
+  events: [gate, new_time, boarding, cancelled]   # optional, all when left out
+  airport: ARN               # only needed with several airports set up
+```
+
+```yaml
+action: swedavia_fids.unwatch_flight
+data:
+  flight: SK 1417
+```
+
+Every change on a watched flight also fires the event `swedavia_fids_flight_update` (`airport`, `flight`, `direction`, `event`, `row`), for example to announce it on a speaker:
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: swedavia_fids_flight_update
+    event_data:
+      event: boarding
+actions:
+  - action: tts.speak
+    target:
+      entity_id: tts.home_assistant_cloud
+    data:
+      media_player_entity_id: media_player.kitchen
+      message: "Boarding for {{ trigger.event.data.flight }} at gate {{ trigger.event.data.row.gate }}"
+```
+
+## 8. Template example
+
+Follow your own flight in a template sensor:
 
 ```yaml
 template:
@@ -145,6 +202,17 @@ template:
 
 - **"Swedavia rejected the key"** – check that you subscribe to the product (FlightInfo or WaitTime) and copied the *primary key* from your profile.
 - **Empty or odd board** – download diagnostics (**⋮ → Download diagnostics** on the integration). It shows the latest rows and errors, with the keys removed. Please attach it to an issue.
+
+## Disclaimer
+
+ha-fids is an independent, non-commercial hobby project.
+
+- It is **not developed, endorsed, sponsored, supported or approved by Swedavia AB**, and is not affiliated with Swedavia in any way. "Swedavia" and the airport names are used only to describe where the data comes from.
+- The data comes as is from Swedavia's public API, with no guarantee that it is correct, complete or up to date. **Always check the airline, the airport's own screens or [swedavia.se](https://www.swedavia.se) before you travel.** Notifications can be late or missed.
+- You use the API with your own subscription key and under the terms of Swedavia's developer portal. You are responsible for your key and your use.
+- The software is provided without warranty. The authors are not liable for missed flights, costs or other consequences of using it.
+
+Questions about the integration go to [this repository's issues](https://github.com/fredrikrudin/ha-fids/issues), not to Swedavia.
 
 ## License
 

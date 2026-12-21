@@ -2,12 +2,25 @@
 
 🇬🇧 [English](CHANGELOG.md) · 🇸🇪 **Svenska**
 
-Alla viktiga ändringar i **ha-fids (Swedavia FIDS)** dokumenteras här.
+Alla viktiga ändringar i **ha-fids (Swedavia API FIDS)** dokumenteras här.
 
 Formatet följer [Keep a Changelog](https://keepachangelog.com/sv/1.1.0/) och projektet använder [semantisk versionering](https://semver.org/lang/sv/).
 Senaste versionen står överst. Varje release på GitHub taggas `vX.Y.Z`.
 
 ## [Ej släppt]
+
+## [1.1.0-beta] – 2026-12-21
+
+### Tillagt
+- **Bevaka ett flyg**: tryck på en rad i kortet för att öppna en panel med flygets uppgifter och **Bevaka detta flyg**. Välj vilka notistjänster som får pushnotiser (varje enhet med Home Assistant-appen listas) och för vilka händelser: ny gate, ny tid, boarding / sista utrop, gate stängd, inställt / omdirigerat, avgått / landat och bagageband. En bekräftelse skickas direkt.
+- Tjänsterna `swedavia_fids.watch_flight` och `swedavia_fids.unwatch_flight`, även för automationer. Codeshare-nummer fungerar.
+- Sensorn **Bevakade flyg** och händelsen `swedavia_fids_flight_update` för varje ändring på ett bevakat flyg.
+- När ett bevakat flyg är nära (3 timmar före till 1 timme efter) kollar integrationen var 5:e minut. Bevakningar avslutas av sig själva och klarar omstart.
+- **Friskrivning** i README och installationsguiden: projektet är inte utvecklat, godkänt eller supportat av Swedavia AB.
+
+### Ändrat
+- Visningsnamnet är nu **Swedavia API FIDS** (var Swedavia FIDS), för att visa att det bygger på det publika API:et och inte är en Swedavia-produkt. Domän, korttyp och entitets-ID:n är oförändrade.
+- Kortet byggs en gång och bara innehållet uppdateras, så flygpanelen är kvar öppen medan tavlan uppdateras.
 
 ## [1.0.1-beta] – 2026-12-20
 

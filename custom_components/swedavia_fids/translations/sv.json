@@ -2,8 +2,8 @@
   "config": {
     "step": {
       "user": {
-        "title": "Swedavia FIDS",
-        "description": "Välj flygplats och klistra in din prenumerationsnyckel från Swedavias utvecklarportal ({portal}). FlightInfo-nyckeln krävs. En WaitTime-nyckel är valfri och lägger till kötider i säkerhetskontrollen (bara Arlanda, Landvetter och Bromma).",
+        "title": "Swedavia API FIDS",
+        "description": "Välj flygplats och klistra in din prenumerationsnyckel från Swedavias utvecklarportal ({portal}). FlightInfo-nyckeln krävs. En WaitTime-nyckel är valfri och lägger till kötider i säkerhetskontrollen (bara Arlanda, Landvetter och Bromma). Fristående hobbyprojekt: inte utvecklat, godkänt eller supportat av Swedavia AB.",
         "data": {
           "airport": "Flygplats",
           "api_key": "Prenumerationsnyckel för FlightInfo",
@@ -48,8 +48,101 @@
   },
   "entity": {
     "sensor": {
-      "departures": { "name": "Avgångar" },
-      "arrivals": { "name": "Ankomster" }
+      "departures": {
+        "name": "Avgångar"
+      },
+      "arrivals": {
+        "name": "Ankomster"
+      },
+      "watched": {
+        "name": "Bevakade flyg"
+      }
+    }
+  },
+  "exceptions": {
+    "airport_not_set_up": {
+      "message": "Flygplatsen {airport} är inte tillagd i Swedavia API FIDS."
+    },
+    "airport_required": {
+      "message": "Flera flygplatser är tillagda: ange vilken med airport."
+    },
+    "flight_not_found": {
+      "message": "{flight} finns inte i dagens data. Kontrollera flygnumret."
+    },
+    "notify_not_found": {
+      "message": "Notistjänsten {service} finns inte."
+    },
+    "not_watched": {
+      "message": "{flight} bevakas inte."
+    }
+  },
+  "services": {
+    "watch_flight": {
+      "name": "Bevaka flyg",
+      "description": "Bevaka ett flyg och få en notis när gate, tid eller status ändras.",
+      "fields": {
+        "flight": {
+          "name": "Flyg",
+          "description": "Flygnummer, t.ex. SK 1417. Codeshare-nummer fungerar också."
+        },
+        "airport": {
+          "name": "Flygplats",
+          "description": "IATA-kod (ARN, GOT …). Behövs bara om flera flygplatser är tillagda."
+        },
+        "notify": {
+          "name": "Notis till",
+          "description": "Notistjänster, t.ex. mobile_app_min_telefon."
+        },
+        "events": {
+          "name": "Händelser",
+          "description": "Vad du vill få notis om. Alla om tomt."
+        },
+        "direction": {
+          "name": "Riktning",
+          "description": "Avgångar eller ankomster. Båda söks om tomt."
+        },
+        "scheduled": {
+          "name": "Ordinarie tid",
+          "description": "Flygets ordinarie tid som i tavlans rader, om numret flyger flera gånger."
+        }
+      }
+    },
+    "unwatch_flight": {
+      "name": "Sluta bevaka flyg",
+      "description": "Sluta bevaka ett flyg.",
+      "fields": {
+        "flight": {
+          "name": "Flyg",
+          "description": "Flygnummer, t.ex. SK 1417."
+        },
+        "airport": {
+          "name": "Flygplats",
+          "description": "IATA-kod. Behövs bara om flera flygplatser är tillagda."
+        },
+        "scheduled": {
+          "name": "Ordinarie tid",
+          "description": "Bara den här avgången av flygnumret."
+        }
+      }
+    }
+  },
+  "selector": {
+    "events": {
+      "options": {
+        "gate": "Ny gate",
+        "new_time": "Ny tid",
+        "boarding": "Boarding / sista utrop",
+        "gate_closed": "Gate stängd",
+        "cancelled": "Inställt / omdirigerat",
+        "done": "Avgått / landat",
+        "belt": "Bagageband"
+      }
+    },
+    "direction": {
+      "options": {
+        "departures": "Avgångar",
+        "arrivals": "Ankomster"
+      }
     }
   }
 }

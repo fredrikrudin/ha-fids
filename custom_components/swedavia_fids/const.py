@@ -1,10 +1,12 @@
-"""Constants for the Swedavia FIDS integration."""
+"""Constants for the Swedavia API FIDS integration."""
 
 from __future__ import annotations
 
 DOMAIN = "swedavia_fids"
-NAME = "Swedavia FIDS"
-ATTRIBUTION = "Data: Swedavia FlightInfo and WaitTime API (unofficial integration)"
+NAME = "Swedavia API FIDS"
+# Device name: kept from 1.0 so entity IDs stay sensor.swedavia_fids_<airport>_…
+DEVICE_NAME = "Swedavia FIDS"
+ATTRIBUTION = "Data: Swedavia FlightInfo and WaitTime API. Independent project, not endorsed by Swedavia AB."
 
 FLIGHTINFO_URL = "https://api.swedavia.se/flightinfo/v2/{airport}/{direction}/{date}"
 WAITTIME_URL = "https://api.swedavia.se/waittimepublic/v2/airports/{airport}"
@@ -46,7 +48,7 @@ TOMORROW_FROM_HOUR = 20
 FREE_TIER_REQUESTS = 10_000
 
 CARD_FILES = ["swedavia-fids-card.js"]
-CARD_VERSION = "1.0.1-beta"
+CARD_VERSION = "1.1.0-beta"
 
 
 def estimated_requests_per_month(interval_min: int, arrivals: bool) -> tuple[int, int]:

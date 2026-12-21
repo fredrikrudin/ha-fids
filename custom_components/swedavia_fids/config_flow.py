@@ -1,4 +1,4 @@
-"""Setup guide and settings for Swedavia FIDS."""
+"""Setup guide and settings for Swedavia API FIDS."""
 
 from __future__ import annotations
 

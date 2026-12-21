@@ -1,5 +1,5 @@
 /*
- * Swedavia FIDS card – an airport departures/arrivals board for Home Assistant.
+ * Swedavia API FIDS card – an airport departures/arrivals board for Home Assistant.
  * Part of ha-fids (https://github.com/fredrikrudin/ha-fids), CC BY-NC 4.0.
  *
  * type: custom:swedavia-fids-card
@@ -15,7 +15,7 @@
  * title: ""                                      # replaces "Avgångar Departures"
  */
 (() => {
-  const VERSION = "1.0.1-beta";
+  const VERSION = "1.1.0-beta";
 
   const TEXT = {
     departures: { sv: "Avgångar", en: "Departures" },
@@ -32,12 +32,39 @@
     updated: { sv: "Uppdaterad", en: "Updated" },
     no_flights: { sv: "Inga flyg just nu", en: "No flights right now" },
     no_entity: {
-      sv: "Ingen Swedavia FIDS-tavla hittades. Lägg till integrationen Swedavia FIDS eller ange entity.",
-      en: "No Swedavia FIDS board found. Add the Swedavia FIDS integration or set entity.",
+      sv: "Ingen tavla från Swedavia API FIDS hittades. Lägg till integrationen Swedavia API FIDS eller ange entity.",
+      en: "No Swedavia API FIDS board found. Add the Swedavia API FIDS integration or set entity.",
     },
     fetch_failed: { sv: "Senaste hämtningen misslyckades", en: "The last fetch failed" },
     queue_full: { sv: "Lång kö", en: "Long queue" },
   };
+  // Flight panel (one language: Swedish unless the card is set to English)
+  const PANEL = {
+    sv: {
+      close: "Stäng", time: "Tid", gate: "Gate", belt: "Band", status: "Status", airline: "Flygbolag", terminal: "Terminal",
+      watch_title: "Bevaka detta flyg", watching: "Du bevakar det här flyget.", send_to: "Skicka notis till",
+      notify_on: "Meddela vid", watch: "Bevaka", save: "Spara", unwatch: "Sluta bevaka",
+      pick_target: "Välj minst en mottagare.", no_targets: "Inga notistjänster hittades. Installera Home Assistant-appen på telefonen och logga in, så dyker den upp här.",
+      saved: "Klart!", failed: "Det gick inte", screen: "Home Assistant (avisering i gränssnittet)", tap: "Tryck för att bevaka",
+    },
+    en: {
+      close: "Close", time: "Time", gate: "Gate", belt: "Belt", status: "Status", airline: "Airline", terminal: "Terminal",
+      watch_title: "Watch this flight", watching: "You are watching this flight.", send_to: "Send notifications to",
+      notify_on: "Notify when", watch: "Watch", save: "Save", unwatch: "Stop watching",
+      pick_target: "Choose at least one recipient.", no_targets: "No notify services found. Install the Home Assistant app on your phone and sign in, and it will show up here.",
+      saved: "Done!", failed: "That didn't work", screen: "Home Assistant (notification in the UI)", tap: "Tap to watch",
+    },
+  };
+  const EVENT_LABEL = {
+    sv: { gate: "Ny gate", new_time: "Ny tid", boarding: "Boarding / sista utrop", gate_closed: "Gate stängd",
+          cancelled: "Inställt / omdirigerat", done: "Avgått / landat", belt: "Bagageband" },
+    en: { gate: "Gate change", new_time: "New time", boarding: "Boarding / final call", gate_closed: "Gate closed",
+          cancelled: "Cancelled / diverted", done: "Departed / landed", belt: "Baggage belt" },
+  };
+  const DEP_EVENTS = ["gate", "new_time", "boarding", "gate_closed", "cancelled", "done"];
+  const ARR_EVENTS = ["new_time", "cancelled", "done", "belt"];
+  const ICON_BELL =
+    '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>';
   const STATUS = {
     cancelled: { sv: "Inställt", en: "Cancelled" },
     diverted: { sv: "Omdirigerat", en: "Diverted" },
@@ -88,7 +115,8 @@
       const entity = this._entityId();
       const st = entity ? hass.states[entity] : undefined;
       const waits = this._waitStates(st).map((w) => `${w.entity_id}:${w.state}`).join("|");
-      const key = `${entity}|${st?.last_updated}|${waits}|${hass.language}`;
+      const watched = this._watchedState(st);
+      const key = `${entity}|${st?.last_updated}|${waits}|${watched?.last_updated}|${hass.language}`;
       if (key !== this._key) {
         this._key = key;
         this._render();
@@ -250,10 +278,14 @@
       const accent = safeColor(this._config.accent);
       const entity = this._entityId();
       const st = entity ? this._hass.states[entity] : undefined;
-      const style = `<style>${CSS}</style>`;
+      const board = this._skeleton();
+      board.style.setProperty("--accent", accent);
+      this.shadowRoot.querySelector("dialog").style.setProperty("--accent", accent);
+      board.classList.toggle("show-en", !!this._showEn);
 
       if (!st) {
-        this.shadowRoot.innerHTML = `${style}<ha-card><div class="board" style="--accent:${esc(accent)}"><div class="empty">${this._t(TEXT.no_entity)}</div></div></ha-card>`;
+        this._rows = [];
+        board.innerHTML = `<div class="empty">${this._t(TEXT.no_entity)}</div>`;
         return;
       }
 
@@ -264,6 +296,9 @@
       if (this._config.hide_done) rows = rows.filter((r) => !DONE.has(r.category));
       rows = rows.slice(0, Math.max(1, Number(this._config.rows) || 10));
       const useBelt = arrivals && rows.some((r) => r.belt);
+      this._rows = rows;
+      this._board = st;
+      const watchedKeys = new Set(this._watches(st).map((w) => w.key));
 
       const title = this._config.title
         ? esc(this._config.title)
@@ -283,7 +318,7 @@
 
       const th = (pair, cls) => `<th scope="col" class="${cls}">${this._t(pair, { upper: true })}</th>`;
       const body = rows.length
-        ? rows.map((r) => this._row(r, useBelt, highlight)).join("")
+        ? rows.map((r, i) => this._row(r, i, useBelt, highlight, watchedKeys.has(`${a.fids_type}|${r.flight}|${r.scheduled}`))).join("")
         : `<tr><td colspan="6" class="none">${this._t(TEXT.no_flights)}</td></tr>`;
 
       const waits = this._waitStates(st);
@@ -299,9 +334,7 @@
       const lang = this._lang() === "en" ? "en" : "sv";
       const err = a.last_error ? `<div class="error">⚠ ${esc(TEXT.fetch_failed[lang])}: ${esc(a.last_error)}</div>` : "";
 
-      this.shadowRoot.innerHTML = `${style}
-        <ha-card>
-          <div class="board${this._showEn ? " show-en" : ""}" style="--accent:${esc(accent)}">
+      board.innerHTML = `
             ${header}
             <div class="wrap"><table>
               <thead><tr>
@@ -313,12 +346,159 @@
             <footer>
               ${waitHtml}
               <div class="meta">${err}<span>Swedavia API · ${esc(TEXT.updated[lang])} ${esc(updated)}</span></div>
-            </footer>
-          </div>
-        </ha-card>`;
+            </footer>`;
     }
 
-    _row(r, useBelt, highlight) {
+    // Card and panel are built once; later updates only replace the board's content,
+    // so an open panel survives the board refreshing behind it.
+    _skeleton() {
+      let board = this.shadowRoot.querySelector(".board");
+      if (board) return board;
+      this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card><div class="board"></div></ha-card><dialog class="panel"></dialog>`;
+      board = this.shadowRoot.querySelector(".board");
+      const open = (e) => {
+        const tr = e.target.closest("tr[data-i]");
+        if (tr) this._openPanel(Number(tr.dataset.i));
+      };
+      board.addEventListener("click", open);
+      board.addEventListener("keydown", (e) => {
+        if ((e.key === "Enter" || e.key === " ") && e.target.matches("tr[data-i]")) {
+          e.preventDefault();
+          open(e);
+        }
+      });
+      const dialog = this.shadowRoot.querySelector("dialog");
+      dialog.addEventListener("click", (e) => {
+        if (e.target === dialog) dialog.close(); // backdrop
+      });
+      return board;
+    }
+
+    _watchedState(board) {
+      if (!this._hass || !board) return undefined;
+      return Object.values(this._hass.states).find(
+        (s) => s.attributes?.fids_type === "watched" && s.attributes.airport === board.attributes.airport,
+      );
+    }
+
+    _watches(board) {
+      const w = this._watchedState(board)?.attributes?.watches;
+      return Array.isArray(w) ? w : [];
+    }
+
+    _panelLang() {
+      return this._lang() === "en" ? "en" : "sv";
+    }
+
+    // Notify services Home Assistant has: the companion apps first
+    _targets() {
+      const L = PANEL[this._panelLang()];
+      const names = Object.keys(this._hass?.services?.notify || {}).filter((n) => n !== "send_message" && n !== "notify");
+      const label = (n) => {
+        if (n === "persistent_notification") return L.screen;
+        const pretty = n.replace(/^mobile_app_/, "").replace(/_/g, " ");
+        return pretty.charAt(0).toUpperCase() + pretty.slice(1);
+      };
+      const rank = (n) => (n.startsWith("mobile_app_") ? 0 : n === "persistent_notification" ? 2 : 1);
+      return names.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)).map((n) => ({ id: n, label: label(n), app: n.startsWith("mobile_app_") }));
+    }
+
+    _openPanel(i) {
+      const row = this._rows?.[i];
+      const board = this._board;
+      if (!row || !board) return;
+      const dialog = this.shadowRoot.querySelector("dialog");
+      const L = PANEL[this._panelLang()];
+      const lang = this._panelLang();
+      const direction = board.attributes.fids_type;
+      const arrivals = direction === "arrivals";
+      const key = `${direction}|${row.flight}|${row.scheduled}`;
+      const watch = this._watches(board).find((w) => w.key === key);
+      const targets = this._targets();
+      const events = arrivals ? ARR_EVENTS : DEP_EVENTS;
+      const chosenTargets = new Set(watch ? watch.notify : []);
+      const chosenEvents = new Set(watch ? watch.events : events);
+      const place = (lang === "sv" ? row.airport_sv : row.airport_en) || row.airport_en || row.airport_sv || "";
+      const status = (lang === "sv" ? row.status_sv : row.status_en) || row.status_en || row.status_sv || (STATUS[row.category] || {})[lang] || "–";
+      const fact = (label, value) => (value ? `<div><dt>${esc(label)}</dt><dd>${value}</dd></div>` : "");
+      const time = row.new_time && !DONE.has(row.category)
+        ? `<span class="old">${esc(row.time)}</span> <span class="late">${esc(row.new_time)}</span>`
+        : esc(row.new_time || row.time);
+      const check = (name, value, label, on) =>
+        `<label class="opt"><input type="checkbox" name="${name}" value="${esc(value)}"${on ? " checked" : ""}><span>${esc(label)}</span></label>`;
+
+      dialog.innerHTML = `
+        <form method="dialog">
+          <div class="p-head">
+            <div>
+              <h2>${esc(row.flight)}${(row.codeshares || []).length ? ` <span class="p-share">· ${esc(row.codeshares.join(" · "))}</span>` : ""}</h2>
+              <div class="p-place">${arrivals ? "←" : "→"} ${esc(place)}</div>
+            </div>
+            <button type="button" class="p-x" data-act="close" aria-label="${esc(L.close)}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <dl class="p-facts">
+            ${fact(L.time, time)}
+            ${fact(arrivals ? L.belt : L.gate, esc((arrivals ? row.belt : row.gate) || "–"))}
+            ${fact(L.status, esc(status))}
+            ${fact(L.airline, esc(row.airline || ""))}
+            ${fact(L.terminal, esc(row.terminal || ""))}
+          </dl>
+          <section class="p-watch">
+            <h3><svg class="p-bell" viewBox="0 0 24 24" aria-hidden="true">${ICON_BELL}</svg>${esc(watch ? L.watching : L.watch_title)}</h3>
+            ${targets.length ? `
+              <fieldset><legend>${esc(L.send_to)}</legend>
+                ${targets.map((t) => check("target", t.id, t.label, chosenTargets.has(t.id))).join("")}
+              </fieldset>
+              <fieldset><legend>${esc(L.notify_on)}</legend>
+                ${events.map((e) => check("event", e, EVENT_LABEL[lang][e], chosenEvents.has(e))).join("")}
+              </fieldset>` : `<p class="p-note">${esc(L.no_targets)}</p>`}
+            <div class="p-msg" role="status"></div>
+          </section>
+          <div class="p-actions">
+            ${watch ? `<button type="button" class="b-sec" data-act="unwatch">${esc(L.unwatch)}</button>` : ""}
+            <span class="grow"></span>
+            <button type="button" class="b-sec" data-act="close">${esc(L.close)}</button>
+            ${targets.length ? `<button type="button" class="b-pri" data-act="watch">${esc(watch ? L.save : L.watch)}</button>` : ""}
+          </div>
+        </form>`;
+
+      const msg = dialog.querySelector(".p-msg");
+      const busy = (on) => dialog.querySelectorAll("button").forEach((b) => (b.disabled = on));
+      const call = async (service, data) => {
+        busy(true);
+        msg.className = "p-msg";
+        msg.textContent = "";
+        try {
+          await this._hass.callService("swedavia_fids", service, { airport: board.attributes.airport, ...data });
+          msg.textContent = L.saved;
+          setTimeout(() => dialog.close(), 600);
+        } catch (err) {
+          msg.className = "p-msg err";
+          msg.textContent = `${L.failed}: ${err?.message || err}`;
+          busy(false);
+        }
+      };
+      dialog.querySelectorAll("[data-act]").forEach((b) =>
+        b.addEventListener("click", () => {
+          const act = b.dataset.act;
+          if (act === "close") return dialog.close();
+          if (act === "unwatch") return call("unwatch_flight", { flight: row.flight, scheduled: row.scheduled });
+          const picked = (n) => [...dialog.querySelectorAll(`input[name="${n}"]:checked`)].map((x) => x.value);
+          const notify = picked("target");
+          if (!notify.length) {
+            msg.className = "p-msg err";
+            msg.textContent = L.pick_target;
+            return;
+          }
+          call("watch_flight", { flight: row.flight, scheduled: row.scheduled, direction, notify, events: picked("event") });
+        }),
+      );
+      if (!dialog.open) dialog.showModal();
+    }
+
+    _row(r, i, useBelt, highlight, watched) {
       const cat = r.category || "scheduled";
       const done = DONE.has(cat) && cat !== "cancelled";
       const late = r.new_time && !DONE.has(cat);
@@ -330,11 +510,12 @@
       const statusCls = cat === "boarding" ? "st-board" : RED.has(cat) ? "st-red" : ACCENT.has(cat) ? "st-accent" : "st-plain";
       const mark = highlight.has(norm(r.flight)) || (r.codeshares || []).some((c) => highlight.has(norm(c)));
       const cls = [done ? "done" : "", cat === "cancelled" ? "cancelled" : "", mark ? "mark" : ""].join(" ").trim();
-      return `<tr class="${cls}">
+      const label = `${r.flight} ${r.time} ${r.airport_sv || r.airport_en || ""}`;
+      return `<tr class="${cls}${watched ? " watched" : ""}" data-i="${i}" tabindex="0" aria-haspopup="dialog" aria-label="${esc(label)}">
         <td class="c-time">${late ? `<span class="old">${esc(r.time)}</span><span class="nt">${esc(r.new_time)}</span>` : esc(r.time)}</td>
         <td class="c-new${late ? " late" : ""}">${esc(r.new_time || "")}</td>
         <th scope="row" class="c-place">${place}</th>
-        <td class="c-flight">${esc(r.flight)}${shares}</td>
+        <td class="c-flight">${watched ? `<svg class="bell" viewBox="0 0 24 24" aria-hidden="true">${ICON_BELL}</svg>` : ""}${esc(r.flight)}${shares}</td>
         <td class="c-gate">${esc((useBelt ? r.belt : r.gate) || (cat === "cancelled" ? "–" : ""))}</td>
         <td class="c-status ${statusCls}">${cat === "boarding" ? "● " : ""}${this._statusText(r)}</td>
       </tr>`;
@@ -408,6 +589,10 @@
     tr.cancelled td:not(.c-status), tr.cancelled th, tr.cancelled .second { color: #9AA8C1; }
     tr.cancelled .c-status { font-weight: 700; }
     tr.mark td, tr.mark th { background: color-mix(in srgb, var(--accent) 22%, #0B1E3B) !important; }
+    tbody tr[data-i] { cursor: pointer; }
+    tbody tr[data-i]:hover td, tbody tr[data-i]:hover th { background: #17305A; }
+    tbody tr[data-i]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .bell { width: 0.8em; height: 0.8em; margin-right: 0.3em; vertical-align: -0.05em; fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
     .none, .empty { text-align: center; color: #9AA8C1; padding: 2em 1em; white-space: normal; }
     footer {
       display: flex; flex-wrap: wrap; align-items: center; gap: 0.8em 1.4em;
@@ -427,6 +612,41 @@
     .q-full { font-size: 0.8em; font-weight: 700; color: var(--accent); }
     .meta { margin-left: auto; text-align: right; font-size: 0.6em; color: #9AA8C1; display: flex; flex-direction: column; gap: 0.2em; }
     .error { color: #FF8E80; white-space: normal; }
+    dialog.panel {
+      width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 48px); box-sizing: border-box; padding: 0;
+      background: #0B1E3B; color: #F4F6FA; border: 1px solid #2B4470; border-radius: 14px;
+      font-family: "Barlow Semi Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif; font-size: 17px;
+    }
+    dialog.panel::backdrop { background: rgba(3, 10, 22, 0.65); }
+    .panel form { display: flex; flex-direction: column; }
+    .p-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 14px; background: #081830; border-bottom: 3px solid var(--accent); }
+    .p-head h2 { margin: 0; font-size: 1.7em; line-height: 1.1; }
+    .p-share { font-size: 0.55em; font-weight: 400; color: #9AA8C1; }
+    .p-place { font-size: 1.15em; color: #C9D2E3; margin-top: 2px; }
+    .p-x { flex: none; width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 1px solid #2B4470; border-radius: 10px; color: #F4F6FA; cursor: pointer; }
+    .p-x svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+    .p-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px 16px; margin: 0; padding: 16px 20px; border-bottom: 1px solid #1C3259; }
+    .p-facts dt { font-size: 0.72em; letter-spacing: 0.06em; text-transform: uppercase; color: #9AA8C1; }
+    .p-facts dd { margin: 2px 0 0; font-size: 1.15em; font-weight: 600; }
+    .p-facts .late { color: var(--accent); }
+    .p-watch { padding: 14px 20px 4px; }
+    .p-watch h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 1.15em; }
+    .p-bell { width: 20px; height: 20px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .p-watch fieldset { border: 0; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+    .p-watch legend { padding: 0 0 6px; font-size: 0.78em; letter-spacing: 0.05em; text-transform: uppercase; color: #9AA8C1; }
+    .opt { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 10px; border: 1px solid #2B4470; border-radius: 10px; cursor: pointer; }
+    .opt:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, #0B1E3B); }
+    .opt input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+    .p-note { color: #C9D2E3; margin: 0 0 10px; }
+    .p-msg { min-height: 1.3em; font-size: 0.9em; color: #6FE0A0; }
+    .p-msg.err { color: #FF8E80; }
+    .p-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 20px 18px; }
+    .p-actions .grow { flex: 1; }
+    .b-pri, .b-sec { min-height: 44px; padding: 0 20px; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; }
+    .b-pri { background: var(--accent); color: #0B1E3B; border: 0; }
+    .b-sec { background: none; color: #F4F6FA; border: 1px solid #2B4470; }
+    .panel button:disabled { opacity: 0.5; cursor: default; }
+    .panel button:focus-visible, .opt:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
     @container (max-width: 620px) {
       .board { font-size: 15px; }
       .c-new, .share, .clock .date { display: none; }
@@ -454,8 +674,8 @@
     window.customCards = window.customCards || [];
     window.customCards.push({
       type: "swedavia-fids-card",
-      name: "Swedavia FIDS",
-      description: "Airport departures/arrivals board with security wait times (ha-fids).",
+      name: "Swedavia API FIDS",
+      description: "Airport departures/arrivals board with security wait times (ha-fids). Independent project, not endorsed by Swedavia.",
       preview: true,
       documentationURL: "https://github.com/fredrikrudin/ha-fids",
     });

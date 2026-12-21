@@ -2,8 +2,8 @@
   "config": {
     "step": {
       "user": {
-        "title": "Swedavia FIDS",
-        "description": "Choose the airport and paste your subscription key from the Swedavia developer portal ({portal}). The FlightInfo key is required. A WaitTime key is optional and adds security wait times (Arlanda, Landvetter and Bromma only).",
+        "title": "Swedavia API FIDS",
+        "description": "Choose the airport and paste your subscription key from the Swedavia developer portal ({portal}). The FlightInfo key is required. A WaitTime key is optional and adds security wait times (Arlanda, Landvetter and Bromma only). Independent hobby project: not developed, endorsed or supported by Swedavia AB.",
         "data": {
           "airport": "Airport",
           "api_key": "FlightInfo subscription key",
@@ -48,8 +48,101 @@
   },
   "entity": {
     "sensor": {
-      "departures": { "name": "Departures" },
-      "arrivals": { "name": "Arrivals" }
+      "departures": {
+        "name": "Departures"
+      },
+      "arrivals": {
+        "name": "Arrivals"
+      },
+      "watched": {
+        "name": "Watched flights"
+      }
+    }
+  },
+  "exceptions": {
+    "airport_not_set_up": {
+      "message": "The airport {airport} is not set up in Swedavia API FIDS."
+    },
+    "airport_required": {
+      "message": "Several airports are set up: say which one with airport."
+    },
+    "flight_not_found": {
+      "message": "{flight} is not in today's data. Check the flight number."
+    },
+    "notify_not_found": {
+      "message": "The notify service {service} doesn't exist."
+    },
+    "not_watched": {
+      "message": "{flight} is not being watched."
+    }
+  },
+  "services": {
+    "watch_flight": {
+      "name": "Watch flight",
+      "description": "Watch a flight and get notified when its gate, time or status changes.",
+      "fields": {
+        "flight": {
+          "name": "Flight",
+          "description": "Flight number, e.g. SK 1417. Codeshare numbers work too."
+        },
+        "airport": {
+          "name": "Airport",
+          "description": "IATA code (ARN, GOT …). Only needed with several airports set up."
+        },
+        "notify": {
+          "name": "Notify",
+          "description": "Notify services, e.g. mobile_app_my_phone."
+        },
+        "events": {
+          "name": "Events",
+          "description": "What to notify about. All when empty."
+        },
+        "direction": {
+          "name": "Direction",
+          "description": "Departures or arrivals. Both are searched when empty."
+        },
+        "scheduled": {
+          "name": "Scheduled time",
+          "description": "The flight's scheduled time as in the board's rows, when the number flies more than once."
+        }
+      }
+    },
+    "unwatch_flight": {
+      "name": "Stop watching flight",
+      "description": "Stop watching a flight.",
+      "fields": {
+        "flight": {
+          "name": "Flight",
+          "description": "Flight number, e.g. SK 1417."
+        },
+        "airport": {
+          "name": "Airport",
+          "description": "IATA code. Only needed with several airports set up."
+        },
+        "scheduled": {
+          "name": "Scheduled time",
+          "description": "Only this departure of the flight number."
+        }
+      }
+    }
+  },
+  "selector": {
+    "events": {
+      "options": {
+        "gate": "Gate change",
+        "new_time": "New time",
+        "boarding": "Boarding / final call",
+        "gate_closed": "Gate closed",
+        "cancelled": "Cancelled / diverted",
+        "done": "Departed / landed",
+        "belt": "Baggage belt"
+      }
+    },
+    "direction": {
+      "options": {
+        "departures": "Departures",
+        "arrivals": "Arrivals"
+      }
     }
   }
 }

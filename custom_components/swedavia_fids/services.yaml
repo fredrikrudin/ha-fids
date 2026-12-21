@@ -1,0 +1,53 @@
+watch_flight:
+  fields:
+    flight:
+      required: true
+      example: "SK 1417"
+      selector:
+        text:
+    airport:
+      example: "ARN"
+      selector:
+        text:
+    notify:
+      example: "mobile_app_my_phone"
+      selector:
+        text:
+          multiple: true
+    events:
+      selector:
+        select:
+          multiple: true
+          translation_key: events
+          options:
+            - gate
+            - new_time
+            - boarding
+            - gate_closed
+            - cancelled
+            - done
+            - belt
+    direction:
+      selector:
+        select:
+          translation_key: direction
+          options:
+            - departures
+            - arrivals
+    scheduled:
+      selector:
+        text:
+unwatch_flight:
+  fields:
+    flight:
+      required: true
+      example: "SK 1417"
+      selector:
+        text:
+    airport:
+      example: "ARN"
+      selector:
+        text:
+    scheduled:
+      selector:
+        text:

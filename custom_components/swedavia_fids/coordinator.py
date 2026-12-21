@@ -1,4 +1,4 @@
-"""Data update coordinator for Swedavia FIDS."""
+"""Data update coordinator for Swedavia API FIDS."""
 
 from __future__ import annotations
 
@@ -37,7 +37,10 @@ from .const import (
     TOMORROW_FROM_HOUR,
     WAIT_TIME_AIRPORTS,
 )
-from .parser import build_board
+from .parser import build_board, parse_flight
+from .watch import WatchManager
+
+FAST_INTERVAL_MIN = 5  # while a watched flight is near
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -47,6 +50,8 @@ class FidsData:
     departures: list[dict[str, Any]] = field(default_factory=list)
     arrivals: list[dict[str, Any]] = field(default_factory=list)
     wait_times: list[dict[str, Any]] = field(default_factory=list)
+    # Every parsed flight (not cut to the board size), for watched flights
+    all_rows: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
     last_success: datetime | None = None
     last_error: str | None = None
     wait_error: str | None = None
@@ -69,6 +74,7 @@ class FidsCoordinator(DataUpdateCoordinator[FidsData]):
             async_get_clientsession(hass), entry.data[CONF_API_KEY], opts.get(CONF_WAIT_KEY)
         )
         self.wait_supported = self.client.has_wait_key and self.airport in WAIT_TIME_AIRPORTS
+        self.watches = WatchManager(hass, entry.entry_id, self.airport)
         super().__init__(
             hass,
             _LOGGER,
@@ -77,19 +83,29 @@ class FidsCoordinator(DataUpdateCoordinator[FidsData]):
             update_interval=timedelta(minutes=self.interval_min),
         )
 
-    async def _fetch_direction(self, direction: str, now: datetime) -> list[dict[str, Any]]:
+    async def _fetch_direction(self, direction: str, now: datetime) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        """(board rows, every parsed flight) for one direction."""
         today = now.date()
         raw = await self.client.async_flights(self.airport, direction, today)
         if now.hour >= TOMORROW_FROM_HOUR:
             raw += await self.client.async_flights(self.airport, direction, today + timedelta(days=1))
-        return build_board(raw, direction, dt_util.get_default_time_zone(), now, self.keep_done_min, self.max_flights)
+        tz = dt_util.get_default_time_zone()
+        rows = [r for r in (parse_flight(f, direction, tz) for f in raw) if r]
+        return build_board(raw, direction, tz, now, self.keep_done_min, self.max_flights), rows
+
+    def update_poll_interval(self, now: datetime) -> None:
+        """Every 5 minutes while a watched flight is near, otherwise the set interval."""
+        minutes = min(self.interval_min, FAST_INTERVAL_MIN) if self.watches.needs_fast_poll(now) else self.interval_min
+        self.update_interval = timedelta(minutes=minutes)
 
     async def _async_update_data(self) -> FidsData:
         now = dt_util.now()
         previous = self.data
         try:
-            departures = await self._fetch_direction("departures", now)
-            arrivals = await self._fetch_direction("arrivals", now) if self.fetch_arrivals else []
+            departures, all_dep = await self._fetch_direction("departures", now)
+            arrivals, all_arr = [], []
+            if self.fetch_arrivals or any(w["direction"] == "arrivals" for w in self.watches.watches):
+                arrivals, all_arr = await self._fetch_direction("arrivals", now)
         except SwedaviaAuthError as err:
             raise ConfigEntryAuthFailed(f"FlightInfo key rejected: {err}") from err
         except SwedaviaError as err:
@@ -101,7 +117,17 @@ class FidsCoordinator(DataUpdateCoordinator[FidsData]):
                 return previous
             raise UpdateFailed(str(err)) from err
 
-        data = FidsData(departures=departures, arrivals=arrivals, last_success=now)
+        data = FidsData(
+            departures=departures,
+            arrivals=arrivals if self.fetch_arrivals else [],
+            last_success=now,
+            all_rows={"departures": all_dep, "arrivals": all_arr},
+        )
+        try:
+            await self.watches.async_process(data.all_rows, now)
+        except Exception:  # noqa: BLE001 - a watch problem must never break the board
+            _LOGGER.exception("Checking watched flights failed")
+        self.update_poll_interval(now)
 
         if self.wait_supported:
             try:

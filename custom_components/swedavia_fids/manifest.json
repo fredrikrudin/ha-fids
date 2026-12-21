@@ -1,6 +1,6 @@
 {
   "domain": "swedavia_fids",
-  "name": "Swedavia FIDS",
+  "name": "Swedavia API FIDS",
   "codeowners": ["@fredrikrudin"],
   "config_flow": true,
   "dependencies": ["frontend", "http"],
@@ -9,5 +9,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/fredrikrudin/ha-fids/issues",
   "requirements": [],
-  "version": "1.0.1-beta"
+  "version": "1.1.0-beta"
 }

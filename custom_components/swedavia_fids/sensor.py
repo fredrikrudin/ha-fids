@@ -12,13 +12,13 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import ATTRIBUTION, DOMAIN, NAME
+from .const import ATTRIBUTION, DEVICE_NAME, DOMAIN
 from .coordinator import FidsCoordinator
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
     coordinator: FidsCoordinator = entry.runtime_data
-    entities: list[SensorEntity] = [BoardSensor(coordinator, "departures")]
+    entities: list[SensorEntity] = [BoardSensor(coordinator, "departures"), WatchedSensor(coordinator)]
     if coordinator.fetch_arrivals:
         entities.append(BoardSensor(coordinator, "arrivals"))
     async_add_entities(entities)
@@ -46,7 +46,7 @@ class _FidsEntity(CoordinatorEntity[FidsCoordinator]):
         super().__init__(coordinator)
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, coordinator.airport)},
-            name=f"{NAME} {coordinator.airport}",
+            name=f"{DEVICE_NAME} {coordinator.airport}",
             manufacturer="Swedavia API (unofficial)",
             model=coordinator.airport_name,
             entry_type=DeviceEntryType.SERVICE,
@@ -128,3 +128,45 @@ class WaitTimeSensor(_FidsEntity, SensorEntity):
             "fast_track": queue.get("fast_track"),
             "overflow": queue.get("overflow"),
         }
+
+
+class WatchedSensor(_FidsEntity, SensorEntity):
+    """Watched flights: number, with the list for the card and automations."""
+
+    _attr_translation_key = "watched"
+    _attr_icon = "mdi:airplane-alert"
+    _unrecorded_attributes = frozenset({"watches"})
+
+    def __init__(self, coordinator: FidsCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.airport}_watched"
+
+    @property
+    def available(self) -> bool:
+        return True  # the list is local, also when a fetch fails
+
+    @property
+    def native_value(self) -> int:
+        return len(self.coordinator.watches.watches)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        watches = []
+        for w in self.coordinator.watches.watches:
+            last = w.get("last") or {}
+            watches.append({
+                "key": w["key"],
+                "flight": w["flight"],
+                "direction": w["direction"],
+                "scheduled": w["scheduled"],
+                "time": last.get("time"),
+                "new_time": last.get("new_time"),
+                "airport_sv": last.get("airport_sv"),
+                "airport_en": last.get("airport_en"),
+                "gate": last.get("gate"),
+                "belt": last.get("belt"),
+                "category": last.get("category"),
+                "notify": w["targets"],
+                "events": w["events"],
+            })
+        return {"fids_type": "watched", "airport": self.coordinator.airport, "watches": watches}
