@@ -13,6 +13,7 @@ Senaste versionen står överst. Varje release på GitHub taggas `vX.Y.Z`.
 
 ### Rättat
 - **Raderade flyg låg kvar på tavlan** (visades i gult upp till tre timmar efter avgång). Swedavias statuskod `DEL` betyder *Deleted* (raderad), inte försenad: de flygen tas nu bort från tavlan.
+- Ett flyg som är mer än en timme efter sin tid utan slutstatus tas bort från tavlan (var tre timmar).
 - Flygnummer med trebokstavig (ICAO) flygbolagskod formateras som de andra: `BLX375` → `BLX 375`.
 - Kortets rubrik *Tid Time* klipps inte längre av på breda skärmar.
 

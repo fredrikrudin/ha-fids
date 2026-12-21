@@ -180,8 +180,8 @@ def build_board(
         expected = datetime.fromisoformat(row["expected"])
         if row["category"] in _DONE and expected < cutoff:
             continue
-        if row["category"] not in _DONE and expected < now - timedelta(hours=3):
-            continue  # stale: never got a final status
+        if row["category"] not in _DONE and expected < now - timedelta(minutes=60):
+            continue  # stale: over an hour past its time and never got a final status
         rows[(row["flight"], row["scheduled"])] = row  # same flight twice: last wins
     ordered = sorted(rows.values(), key=lambda r: (r["scheduled"], r["flight"]))
     return ordered[:max_flights]
