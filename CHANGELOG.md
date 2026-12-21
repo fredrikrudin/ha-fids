@@ -9,7 +9,7 @@ The newest version is at the top. Every release on GitHub is tagged `vX.Y.Z`.
 
 ## [Unreleased]
 
-## [1.1.0-beta] – 2026-12-21
+## [1.1.0] – 2026-12-21
 
 ### Added
 - **Watch a flight**: tap a row on the card to open a panel with the flight's details and **Watch this flight**. Choose which notify services get push notifications (each device with the Home Assistant app is listed) and for which events: gate change, new time, boarding / final call, gate closed, cancelled / diverted, departed / landed and baggage belt. A confirmation is sent right away.

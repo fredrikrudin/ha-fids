@@ -9,7 +9,7 @@ Senaste versionen står överst. Varje release på GitHub taggas `vX.Y.Z`.
 
 ## [Ej släppt]
 
-## [1.1.0-beta] – 2026-12-21
+## [1.1.0] – 2026-12-21
 
 ### Tillagt
 - **Bevaka ett flyg**: tryck på en rad i kortet för att öppna en panel med flygets uppgifter och **Bevaka detta flyg**. Välj vilka notistjänster som får pushnotiser (varje enhet med Home Assistant-appen listas) och för vilka händelser: ny gate, ny tid, boarding / sista utrop, gate stängd, inställt / omdirigerat, avgått / landat och bagageband. En bekräftelse skickas direkt.

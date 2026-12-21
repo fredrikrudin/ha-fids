@@ -48,7 +48,7 @@ TOMORROW_FROM_HOUR = 20
 FREE_TIER_REQUESTS = 10_000
 
 CARD_FILES = ["swedavia-fids-card.js"]
-CARD_VERSION = "1.1.0-beta"
+CARD_VERSION = "1.1.0"
 
 
 def estimated_requests_per_month(interval_min: int, arrivals: bool) -> tuple[int, int]:
