@@ -9,6 +9,9 @@ Senaste versionen står överst. Varje release på GitHub taggas `vX.Y.Z`.
 
 ## [Ej släppt]
 
+### Rättat
+- Filen LICENSE angav Trafikverket som källa till uppgifterna. Nu står det Swedavia. Själva licensen (CC BY-NC 4.0) är oförändrad.
+
 ## [1.1.0] – 2026-12-21
 
 ### Tillagt
